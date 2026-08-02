@@ -1,0 +1,204 @@
+/* ===== Reset ===== */
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+html, body, #root {
+  width: 100%; height: 100%; overflow: hidden;
+  background: transparent !important;
+  font-family: -apple-system, 'Segoe UI', 'PingFang SC', system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  font-size: 13px;
+}
+body { user-select: none; -webkit-user-select: none; }
+
+/* ===== Layout ===== */
+.app-root {
+  width: 100%; height: 100%;
+  display: flex; flex-direction: column; align-items: flex-start;
+  background: transparent;
+}
+
+.character-handle {
+  display: flex; justify-content: flex-start;
+  align-items: center; padding: 0 0 0 8px;
+  z-index: 2; cursor: grab; flex-shrink: 0;
+}
+
+.panel-drawer {
+  width: calc(100% - 8px);
+  flex: 0;
+  overflow: hidden;
+  display: flex; flex-direction: column;
+  min-height: 0;
+}
+.panel-drawer--open { flex: 1; }
+
+/* ===== Panel — frosted glass ===== */
+.panel {
+  width: 100%; flex: 1;
+  min-height: 0;
+  background: rgba(18, 18, 26, 0.95);
+  backdrop-filter: blur(48px) saturate(1.4);
+  -webkit-backdrop-filter: blur(48px) saturate(1.4);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 14px;
+  box-shadow: 0 8px 40px rgba(0, 0, 0, 0.3);
+  display: flex; flex-direction: column;
+  overflow: hidden;
+}
+
+/* ===== Header — clock + sync ===== */
+.panel-header {
+  flex-shrink: 0;
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 12px 18px 10px;
+  cursor: grab;
+  border-bottom: 1px solid rgba(255,255,255,0.04);
+}
+.panel-header:active { cursor: grabbing; }
+.panel-clock {
+  display: flex; align-items: baseline; gap: 8px;
+}
+.panel-clock-time {
+  font-size: 22px; font-weight: 700; color: rgba(255,255,255,0.92);
+  font-variant-numeric: tabular-nums; letter-spacing: 0.5px;
+}
+.panel-clock-tz {
+  font-size: 10px; color: rgba(255,255,255,0.3); font-weight: 500;
+}
+.panel-clock-stat {
+  font-size: 11px; color: rgba(255,255,255,0.35);
+  background: rgba(255,255,255,0.05); padding: 2px 8px; border-radius: 8px;
+  margin-left: 4px;
+}
+.sync-btn {
+  background: rgba(255,255,255,0.05);
+  border: 1px solid rgba(255,255,255,0.07);
+  border-radius: 6px; padding: 4px 10px;
+  color: rgba(255,255,255,0.5); font-size: 11px;
+  cursor: pointer; font-family: inherit;
+}
+.sync-btn:hover { background: rgba(255,255,255,0.1); color: rgba(255,255,255,0.75); }
+.sync-btn:disabled { opacity: 0.4; cursor: wait; }
+
+/* ===== Message toast ===== */
+.mtoast {
+  flex-shrink: 0;
+  display: flex; align-items: flex-start; gap: 8px;
+  padding: 8px 14px; margin: 6px 12px;
+  border-radius: 8px; font-size: 11px; line-height: 1.5;
+  max-height: 120px; overflow-y: auto;
+}
+.mtoast--commander {
+  background: rgba(99,102,241,0.1);
+  border: 1px solid rgba(99,102,241,0.15);
+  color: #c7d2fe;
+}
+.mtoast--user {
+  background: rgba(255,255,255,0.04);
+  color: rgba(255,255,255,0.6);
+}
+.mtoast-icon { flex-shrink: 0; margin-top: 1px; }
+.mtoast-text {
+  flex: 1; white-space: pre-wrap; word-break: break-word;
+}
+.mtoast::-webkit-scrollbar { width: 3px; }
+.mtoast::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); border-radius: 2px; }
+
+/* ===== Body — task list ===== */
+.panel-body {
+  flex: 1; overflow: hidden; display: flex; flex-direction: column;
+  min-height: 0;
+}
+
+.task-list {
+  display: flex; flex-direction: column; height: 100%;
+}
+.task-list-head {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 6px 20px 6px;
+  font-size: 10px; font-weight: 600; color: rgba(255,255,255,0.25);
+  text-transform: uppercase; letter-spacing: 1.5px;
+  flex-shrink: 0;
+}
+.task-list-empty {
+  padding: 40px 20px; text-align: center;
+  font-size: 12px; color: rgba(255,255,255,0.15);
+}
+.task-list-scroll {
+  flex: 1; overflow-y: auto; padding: 2px 12px 6px;
+  display: flex; flex-direction: column; gap: 2px;
+}
+.task-list-scroll::-webkit-scrollbar { width: 3px; }
+.task-list-scroll::-webkit-scrollbar-track { background: transparent; }
+.task-list-scroll::-webkit-scrollbar-thumb {
+  background: rgba(255,255,255,0.08); border-radius: 2px;
+}
+
+/* Task row */
+.tsk {
+  display: flex; align-items: center; gap: 10px;
+  padding: 10px 10px; border-radius: 8px;
+  transition: background 0.15s; cursor: pointer;
+}
+.tsk:hover { background: rgba(255,255,255,0.04); }
+.tsk--done { opacity: 0.35; cursor: default; }
+.tsk--done .tsk-title { text-decoration: line-through; }
+.tsk--late { background: rgba(239, 68, 68, 0.06); }
+
+.tsk-dot {
+  width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0;
+}
+.tsk-body { flex: 1; min-width: 0; }
+.tsk-title {
+  font-size: 13px; color: rgba(255,255,255,0.85); font-weight: 450;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  margin-bottom: 1px;
+}
+.tsk-meta {
+  display: flex; gap: 8px; font-size: 10px; color: rgba(255,255,255,0.2);
+}
+.tsk-tag { font-weight: 600; font-size: 9px; }
+.tsk-due--late { color: #f87171; }
+
+.tsk-del {
+  background: none; border: none; color: rgba(255,255,255,0.12);
+  padding: 4px; cursor: pointer; opacity: 0;
+  border-radius: 4px; flex-shrink: 0;
+}
+.tsk:hover .tsk-del { opacity: 0.5; }
+.tsk-del:hover { opacity: 1 !important; color: #ef4444; background: rgba(239,68,68,0.1); }
+
+/* ===== Footer — input ===== */
+.panel-footer {
+  flex-shrink: 0;
+  padding: 12px 20px 16px;
+  border-top: 1px solid rgba(255,255,255,0.05);
+}
+.input-bar {
+  display: flex; align-items: center; gap: 8px;
+}
+.input-bar-field {
+  flex: 1;
+  background: rgba(255,255,255,0.05);
+  border: 1px solid rgba(255,255,255,0.06);
+  border-radius: 8px; padding: 10px 14px;
+  font-size: 12px; color: rgba(255,255,255,0.8); outline: none;
+  font-family: inherit;
+  transition: border-color 0.2s, background 0.2s;
+}
+.input-bar-field::placeholder { color: rgba(255,255,255,0.18); }
+.input-bar-field:focus {
+  background: rgba(255,255,255,0.08);
+  border-color: rgba(255,255,255,0.12);
+}
+.input-bar-btn {
+  width: 36px; height: 36px; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+  background: rgba(255,255,255,0.06);
+  border: 1px solid rgba(255,255,255,0.08);
+  border-radius: 8px; color: rgba(255,255,255,0.35);
+  cursor: pointer; transition: all 0.15s;
+}
+.input-bar-btn:hover {
+  background: rgba(255,255,255,0.12); color: rgba(255,255,255,0.7);
+}
