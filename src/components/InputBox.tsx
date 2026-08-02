@@ -33,7 +33,7 @@ export default function InputBox({ onCommand }: InputBoxProps) {
         ref={inputRef}
         type="text"
         className="input-bar-field"
-        placeholder="对话 / 完成: 任务名 / setkey: 密钥"
+        placeholder="对话 / 我的情况: / setkey: / 人设: / 设置"
         value={input}
         onChange={(e) => setInput(e.target.value)}
         onKeyDown={handleKeyDown}

@@ -24,6 +24,10 @@ pub struct CommanderConfig {
     pub weekly_review_day: u32, // 0=Sun, 1=Mon, ...
     #[serde(default)]
     pub deepseek_api_key: Option<String>,
+    #[serde(default)]
+    pub user_profile: Option<String>,
+    #[serde(default)]
+    pub persona: Option<String>,
 }
 
 impl Default for CommanderConfig {
@@ -35,6 +39,8 @@ impl Default for CommanderConfig {
             evening_check_hour: 22,
             weekly_review_day: 0, // Sunday
             deepseek_api_key: None,
+            user_profile: None,
+            persona: None,
         }
     }
 }

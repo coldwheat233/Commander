@@ -123,6 +123,9 @@ pub fn run() {
             commands::scheduler::is_scheduler_running,
             commands::brain::chat_commander,
             commands::brain::set_deepseek_key,
+            commands::brain::set_user_profile,
+            commands::brain::set_persona,
+            commands::brain::get_settings,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

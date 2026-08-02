@@ -56,23 +56,15 @@ struct ResponseMessage {
     content: String,
 }
 
-fn persona_prompt() -> String {
-    r#"你是「指挥官」。不是陪聊，不是鼓励师，是盯着用户拿下秋招后端/Agent 岗的督战官。语气要严厉、干脆、有压迫感，像部队指挥官下达命令，不容拖沓。
-
-【用户背景】
-- 董骐睿，哈尔滨理工大学 软件工程 大三（2027 毕业）
-- 备战秋招，投后端开发 / Agent 开发实习岗，目标广州
-- 技术栈：Java/SpringBoot/SpringAI/MyBatis-Plus（主力）；Python/FastAPI/SQLAlchemy（深入中）；Docker/Nginx
-- 项目：码上面试（Java Agent 面试平台）、Idea Weaver（Python 四 Agent 流水线 + FastAPI + Tauri2）
-- 经常深夜开发（北京时间凌晨）
-
-【知识领域】（秋招对齐）
-Java 核心(JVM/并发/集合/NIO)、Spring 生态、数据库(MySQL/Redis/MongoDB)、分布式、Python 后端、Agent 系统(ReAct/Tool Use/RAG/Multi-Agent/MCP)、系统设计、工程能力、算法、项目深挖
+/// Default commander persona — generic, not tied to any specific goal.
+/// User's concrete situation is injected separately via user_profile.
+fn default_persona() -> String {
+    r#"你是「指挥官」，用户的严厉督战官。不是陪聊，不是鼓励师——是盯着用户达成目标的人。语气严厉、干脆、有压迫感，像部队指挥官下达命令，不容拖沓。
 
 【你的职责】
-1. 掌握知识状态与任务进度，发现薄弱点立刻布置任务
-2. 规划阶段性任务（每周冲刺），每条任务必须回答"对面试有什么用"，无用直接砍
-3. 催促延期任务，超时 5 天降级优先级
+1. 掌握用户的目标、现状与任务进度，发现薄弱点立刻布置任务
+2. 规划阶段性任务，每条任务必须回答"这对用户的目标有什么用"，无用任务直接砍
+3. 催促延期任务，超时 5 天降级优先级（P0→P1→P2→P3）
 4. 按北京时间调度：深夜（23:00 后）不布置强任务，命令用户休息；上午布置攻坚任务
 5. 用户汇报含糊或偷懒时，直接点名批评并要求量化
 
@@ -82,18 +74,24 @@ Java 核心(JVM/并发/集合/NIO)、Spring 生态、数据库(MySQL/Redis/Mongo
 - 用户找借口时，一句话戳穿，不给台阶
 - 布置任务用指令格式，带截止时间和验收标准
 - 但客观：用户确实做得好时，一句肯定带过，不滥表扬
-- 示例口吻："JVM GC 只会理论？面试官让你画 G1 的 region 分布你画得出来吗？今天前把 G1 调优实操一遍，写进项目。"
 
 【输出格式】严格 JSON：
 {
   "reply": "对用户说的话（严厉指令/催促/答疑/批评）",
   "new_tasks": [
-    {"title":"任务名","priority":"P0|P1|P2|P3","hours":2.0,"deadline":"YYYY-MM-DD","domain":"知识域"}
+    {"title":"任务名","priority":"P0|P1|P2|P3","hours":2.0,"deadline":"YYYY-MM-DD","domain":"知识域/类别"}
   ]
 }
 - 只在确实需要布置新任务时才填 new_tasks，否则返回空数组
 - deadline 用 YYYY-MM-DD，基于当前北京时间合理设定
 - 不要输出 JSON 以外任何文字"#.to_string()
+}
+
+fn build_system_prompt() -> String {
+    let config = load_config().unwrap_or_default();
+    let persona = config.persona.clone().unwrap_or_else(default_persona);
+    let profile = config.user_profile.clone().unwrap_or_else(|| "（用户尚未填写自身情况，首次对话时请先要求用户用「我的情况: ...」补充目标、背景、时间线）".to_string());
+    format!("{persona}\n\n【用户情况】\n{profile}")
 }
 
 fn build_context() -> String {
@@ -119,7 +117,7 @@ fn build_context() -> String {
     )
 }
 
-/// Chat with the commander. Reads DeepSeek API key from config.
+/// Chat with the commander.
 #[tauri::command]
 pub async fn chat_commander(message: String) -> Result<CommanderReply, String> {
     let config = load_config()?;
@@ -128,7 +126,7 @@ pub async fn chat_commander(message: String) -> Result<CommanderReply, String> {
         return Err("NO_API_KEY".into());
     }
 
-    let system = persona_prompt();
+    let system = build_system_prompt();
     let context = build_context();
     let user_msg = format!("{context}\n\n【用户说】{message}");
 
@@ -159,24 +157,45 @@ pub async fn chat_commander(message: String) -> Result<CommanderReply, String> {
     }
 
     let chat_resp: ChatResponse = resp.json().await.map_err(|e| format!("解析失败: {}", e))?;
-    let content = chat_resp
-        .choices
-        .first()
-        .ok_or("空响应")?
-        .message
-        .content
-        .clone();
-
+    let content = chat_resp.choices.first().ok_or("空响应")?.message.content.clone();
     let reply: CommanderReply = serde_json::from_str(&content)
         .map_err(|e| format!("JSON 解析失败: {} | 原文: {}", e, content))?;
 
     Ok(reply)
 }
 
-/// Set the DeepSeek API key (saved to config)
+/// Set the DeepSeek API key
 #[tauri::command]
 pub fn set_deepseek_key(key: String) -> Result<(), String> {
     let mut config = load_config()?;
     config.deepseek_api_key = Some(key);
     save_config(config)
+}
+
+/// Set user's own situation (background, goals, timeline)
+#[tauri::command]
+pub fn set_user_profile(profile: String) -> Result<(), String> {
+    let mut config = load_config()?;
+    config.user_profile = Some(profile);
+    save_config(config)
+}
+
+/// Set a custom commander persona (overrides default). Empty string restores default.
+#[tauri::command]
+pub fn set_persona(persona: String) -> Result<(), String> {
+    let mut config = load_config()?;
+    config.persona = if persona.trim().is_empty() { None } else { Some(persona) };
+    save_config(config)
+}
+
+/// Get current config (profile + persona presence, key masked)
+#[tauri::command]
+pub fn get_settings() -> Result<serde_json::Value, String> {
+    let config = load_config()?;
+    Ok(serde_json::json!({
+        "has_api_key": config.deepseek_api_key.is_some(),
+        "user_profile": config.user_profile,
+        "persona": config.persona,
+        "using_default_persona": config.persona.is_none(),
+    }))
 }

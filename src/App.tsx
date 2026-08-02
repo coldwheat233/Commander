@@ -124,6 +124,44 @@ function App() {
         return;
       }
 
+      // Set user's own situation
+      if (text.startsWith('我的情况:') || text.startsWith('profile:')) {
+        const profile = text.replace(/^(我的情况:|profile:)/i, '').trim();
+        try {
+          await invoke('set_user_profile', { profile });
+          addMessage({ text: '✓ 已记录你的情况，我会据此规划任务。现在告诉我你的第一个目标。', from: 'commander' });
+        } catch (e) {
+          addMessage({ text: `保存失败: ${e}`, from: 'commander' });
+        }
+        return;
+      }
+
+      // Set custom persona (empty restores default)
+      if (text.startsWith('人设:') || text.startsWith('persona:')) {
+        const persona = text.replace(/^(人设:|persona:)/i, '').trim();
+        try {
+          await invoke('set_persona', { persona });
+          addMessage({ text: persona ? '✓ 指挥官人设已更新' : '✓ 已恢复默认人设', from: 'commander' });
+        } catch (e) {
+          addMessage({ text: `保存失败: ${e}`, from: 'commander' });
+        }
+        return;
+      }
+
+      // Show settings
+      if (text === '设置' || text === 'settings') {
+        try {
+          const s = await invoke<{ has_api_key: boolean; user_profile: string | null; using_default_persona: boolean }>('get_settings');
+          addMessage({
+            text: `⚙️ 当前设置\n• 密钥: ${s.has_api_key ? '已配置' : '未配置（setkey: sk-xxx）'}\n• 我的情况: ${s.user_profile ? '已填写' : '未填写（我的情况: ...）'}\n• 人设: ${s.using_default_persona ? '默认' : '自定义（人设: ... 清空恢复默认）'}`,
+            from: 'commander',
+          });
+        } catch (e) {
+          addMessage({ text: `读取失败: ${e}`, from: 'commander' });
+        }
+        return;
+      }
+
       // Fast path: complete task by name
       if (text.startsWith('完成:') || text.startsWith('done:')) {
         const payload = text.replace(/^(完成:|done:)/i, '').trim();
@@ -151,7 +189,7 @@ function App() {
         const msg = String(e);
         if (msg.includes('NO_API_KEY')) {
           addMessage({
-            text: '还没配置 DeepSeek 密钥。在输入框输入:\nsetkey: sk-你的密钥',
+            text: '还没配置。按顺序来:\n1. setkey: sk-你的DeepSeek密钥\n2. 我的情况: 你的目标/背景/时间线\n3. 然后直接跟我说话',
             from: 'commander',
           });
         } else {
